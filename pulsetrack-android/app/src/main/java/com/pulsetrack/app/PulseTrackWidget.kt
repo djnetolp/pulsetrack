@@ -49,6 +49,13 @@ class ToggleWorkoutAction : ActionCallback {
     }
 }
 
+class ToggleDietGoodAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        PulseTrackStorage.toggleDietGood(context)
+        PulseTrackWidget().updateAll(context)
+    }
+}
+
 class PulseTrackWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val state = PulseTrackStorage.loadDay(context)
@@ -65,10 +72,12 @@ class PulseTrackWidget : GlanceAppWidget() {
         val cyanText = ColorProvider(Color(0xFF67E8F9))
         val emeraldBg = ColorProvider(Color(0xFF064E3B))
         val emeraldText = ColorProvider(Color(0xFF6EE7B7))
+        val amberBg = ColorProvider(Color(0xFF451A03))
+        val amberText = ColorProvider(Color(0xFFFCD34D))
         val slateText = ColorProvider(Color(0xFFF8FAFC))
         val mutedText = ColorProvider(Color(0xFF94A3B8))
 
-        val workoutLabel = if (state.workoutTypes.isEmpty()) "Treino" else state.workoutTypes.joinToString(" + ")
+        val workoutLabel = if (state.workoutTypes.isEmpty()) "Treino" else state.workoutTypes.joinToString("+")
 
         Column(
             modifier = GlanceModifier
@@ -79,14 +88,14 @@ class PulseTrackWidget : GlanceAppWidget() {
                 .clickable(actionStartActivity<MainActivity>()),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Header
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "PulseTrack",
-                    style = TextStyle(color = slateText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    style = TextStyle(color = slateText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 )
                 Spacer(modifier = GlanceModifier.defaultWeight())
                 Text(
@@ -95,55 +104,71 @@ class PulseTrackWidget : GlanceAppWidget() {
                 )
             }
 
-            Spacer(modifier = GlanceModifier.height(10.dp))
+            Spacer(modifier = GlanceModifier.height(8.dp))
 
-            Row(
-                modifier = GlanceModifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // -1 Cup
+            // Row 1: Water Controls (-1 / +1 Copo)
+            Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Box(
                     modifier = GlanceModifier
                         .background(cardBg)
                         .cornerRadius(10.dp)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
                         .clickable(actionRunCallback<MinusWaterAction>()),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("-1", style = TextStyle(color = mutedText, fontSize = 13.sp, fontWeight = FontWeight.Bold))
                 }
-
                 Spacer(modifier = GlanceModifier.width(6.dp))
-
-                // +1 Cup
                 Box(
                     modifier = GlanceModifier
                         .defaultWeight()
                         .background(cyanBg)
                         .cornerRadius(10.dp)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                         .clickable(actionRunCallback<AddWaterAction>()),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("+1 Copo", style = TextStyle(color = cyanText, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                    Text("+1 Copo de Água", style = TextStyle(color = cyanText, fontSize = 13.sp, fontWeight = FontWeight.Bold))
                 }
+            }
 
-                Spacer(modifier = GlanceModifier.width(6.dp))
+            Spacer(modifier = GlanceModifier.height(6.dp))
 
-                // Workout Toggle
+            // Row 2: Workout Toggle + Diet Good Toggle
+            Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Box(
                     modifier = GlanceModifier
                         .defaultWeight()
                         .background(if (state.workoutDone) emeraldBg else cardBg)
                         .cornerRadius(10.dp)
-                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
                         .clickable(actionRunCallback<ToggleWorkoutAction>()),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (state.workoutDone) "$workoutLabel OK" else workoutLabel,
+                        text = if (state.workoutDone) "$workoutLabel OK" else "$workoutLabel?",
                         style = TextStyle(
                             color = if (state.workoutDone) emeraldText else mutedText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        maxLines = 1
+                    )
+                }
+                Spacer(modifier = GlanceModifier.width(6.dp))
+                Box(
+                    modifier = GlanceModifier
+                        .defaultWeight()
+                        .background(if (state.dietGood) amberBg else cardBg)
+                        .cornerRadius(10.dp)
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .clickable(actionRunCallback<ToggleDietGoodAction>()),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (state.dietGood) "Alim. Boa OK" else "Alim. Boa?",
+                        style = TextStyle(
+                            color = if (state.dietGood) amberText else mutedText,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         ),
